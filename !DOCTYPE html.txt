@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duet Memori & Aksi (Co-Op)</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Fredoka', sans-serif;
+      background: linear-gradient(135deg, #fff1eb 0%, #ace0f9 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      color: #2d3748;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 28px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    h1 { font-size: 1.9rem; color: #ff6b6b; margin-bottom: 6px; }
+    .subtitle { font-size: 0.95rem; color: #718096; margin-bottom: 20px; }
+
+    button {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 16px;
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      width: 100%;
+    }
+    button:active { transform: scale(0.96); }
+    .btn-primary { background: #ff6b6b; color: white; margin-bottom: 12px; }
+    .btn-secondary { background: #4ecdc4; color: white; }
+    .btn-reset { background: #edf2f7; color: #4a5568; margin-top: 16px; padding: 10px; font-size: 0.9rem; }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.1rem;
+      text-align: center;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    input:focus { border-color: #4ecdc4; }
+
+    .divider { margin: 16px 0; color: #a0aec0; font-size: 0.9rem; }
+    .hidden { display: none !important; }
+
+    .room-badge {
+      display: inline-block;
+      background: #fefcbf;
+      color: #b7791f;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+      font-size: 1.1rem;
+    }
+    .role-badge {
+      padding: 10px 14px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .role-key { background: #e6fffa; color: #2c7a7b; border: 2px solid #81e6d9; }
+    .role-opener { background: #fff5f5; color: #c53030; border: 2px solid #feb2b2; }
+
+    .sequence-box {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #f7fafc;
+      padding: 18px;
+      border-radius: 18px;
+      margin-bottom: 16px;
+      border: 2px dashed #cbd5e0;
+      min-height: 76px;
+      align-items: center;
+    }
+    .seq-item {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.6rem;
+      color: white;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.12);
+    }
+    .seq-item.done { opacity: 0.35; transform: scale(0.9); }
+
+    .pad-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .pad-btn {
+      height: 92px;
+      border-radius: 20px;
+      font-size: 2.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.15);
+    }
+    .pad-btn span { font-size: 0.85rem; margin-top: 2px; }
+    .pad-red { background: #ff6b6b; }
+    .pad-blue { background: #4dabf7; }
+    .pad-yellow { background: #ffd43b; color: #4a5568; }
+    .pad-green { background: #51cf66; }
+
+    .progress-text { font-size: 1rem; margin: 10px 0; color: #4a5568; font-weight: 700; }
+    .status-msg { min-height: 24px; font-weight: 700; margin-top: 8px; }
+    .msg-ok { color: #2f855a; }
+    .msg-err { color: #c53030; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Duet Memori</h1>
+  <p class="subtitle">Game Co-Op 2 Pemain Online</p>
+
+  <!-- LOBBY -->
+  <div id="lobby">
+    <button class="btn-primary" id="btnCreate">🎮 Buat Ruangan Baru</button>
+    <div class="divider">— atau gabung ke teman —</div>
+    <input type="text" id="inputCode" maxlength="4" placeholder="KODE 4 HURUF" />
+    <button class="btn-secondary" id="btnJoin">🚀 Gabung Ruangan</button>
+    <div class="status-msg msg-err" id="lobbyErr"></div>
+  </div>
+
+  <!-- GAME AREA -->
+  <div id="gameArea" class="hidden">
+    <div class="room-badge" id="roomBadge">KODE: ----</div>
+    <div id="waitingMsg" class="subtitle">Menunggu Pemain 2 bergabung...</div>
+
+    <div id="activeBoard" class="hidden">
+      <div class="progress-text">Level <span id="levelNum">1</span> • Progres: <span id="stepNum">0</span>/<span id="totalStep">3</span></div>
+      <div class="role-badge" id="roleBadge">Peran</div>
+
+      <!-- VIEW UNTUK SI KUNCI -->
+      <div id="keyView" class="hidden">
+        <p style="font-size:0.9rem; margin-bottom:8px;">Bacakan urutan ini ke pasanganmu!</p>
+        <div class="sequence-box" id="sequenceBox"></div>
+      </div>
+
+      <!-- VIEW UNTUK SI PEMBUKA -->
+      <div id="openerView" class="hidden">
+        <p style="font-size:0.9rem; margin-bottom:8px;">Tekan tombol sesuai arahan pasanganmu!</p>
+        <div class="pad-grid">
+          <button class="pad-btn pad-red" onclick="pressPad(0)">🍎<span>Merah</span></button>
+          <button class="pad-btn pad-blue" onclick="pressPad(1)">🐳<span>Biru</span></button>
+          <button class="pad-btn pad-yellow" onclick="pressPad(2)">🌟<span>Kuning</span></button>
+          <button class="pad-btn pad-green" onclick="pressPad(3)">🐸<span>Hijau</span></button>
+        </div>
+      </div>
+
+      <div class="status-msg" id="gameStatus"></div>
+    </div>
+
+    <button class="btn-reset" onclick="location.reload()">Keluar ke Lobby</button>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, set, get, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyB0D29x8IOtShS1x0N5doLMvp-BFj6kwiA",
+    authDomain: "co-op-game-8d5cb.firebaseapp.com",
+    databaseURL: "https://co-op-game-8d5cb-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "co-op-game-8d5cb",
+    storageBucket: "co-op-game-8d5cb.firebasestorage.app",
+    messagingSenderId: "406962376554",
+    appId: "1:406962376554:web:34f29e98758ab9912e1f13"
+  };[cite: 2, 4]
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const PADS = [
+    { emoji: "🍎", color: "#ff6b6b" },
+    { emoji: "🐳", color: "#4dabf7" },
+    { emoji: "🌟", color: "#ffd43b" },
+    { emoji: "🐸", color: "#51cf66" }
+  ];
+
+  let roomCode = "";
+  let myPlayer = 0; // 1 atau 2
+  let currentData = null;
+
+  function genCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let res = "";
+    for (let i = 0; i < 4; i++) res += chars[Math.floor(Math.random() * chars.length)];
+    return res;
+  }
+
+  function genSequence(len) {
+    const arr = [];
+    for (let i = 0; i < len; i++) arr.push(Math.floor(Math.random() * 4));
+    return arr;
+  }
+
+  document.getElementById("btnCreate").addEventListener("click", async () => {
+    roomCode = genCode();
+    myPlayer = 1;
+    await set(ref(db, "rooms/" + roomCode), {
+      players: 1,
+      level: 1,
+      keyPlayer: 1,
+      sequence: genSequence(3),
+      step: 0,
+      status: "playing"
+    });
+    startListening();
+  });
+
+  document.getElementById("btnJoin").addEventListener("click", async () => {
+    const code = document.getElementById("inputCode").value.trim().toUpperCase();
+    const errEl = document.getElementById("lobbyErr");
+    if (code.length !== 4) {
+      errEl.textContent = "Masukkan 4 huruf/angka kode ruangan!";
+      return;
+    }
+    const snap = await get(ref(db, "rooms/" + code));
+    if (!snap.exists()) {
+      errEl.textContent = "Ruangan tidak ditemukan!";
+      return;
+    }
+    roomCode = code;
+    myPlayer = 2;
+    await update(ref(db, "rooms/" + roomCode), { players: 2 });
+    startListening();
+  });
+
+  function startListening() {
+    document.getElementById("lobby").classList.add("hidden");
+    document.getElementById("gameArea").classList.remove("hidden");
+    document.getElementById("roomBadge").textContent = "KODE: " + roomCode;
+
+    onValue(ref(db, "rooms/" + roomCode), (snap) => {
+      if (!snap.exists()) return;
+      currentData = snap.val();
+      renderGame();
+    });
+  }
+
+  function renderGame() {
+    const d = currentData;
+    if (d.players < 2) {
+      document.getElementById("waitingMsg").classList.remove("hidden");
+      document.getElementById("activeBoard").classList.add("hidden");
+      return;
+    }
+    document.getElementById("waitingMsg").classList.add("hidden");
+    document.getElementById("activeBoard").classList.remove("hidden");
+
+    document.getElementById("levelNum").textContent = d.level;
+    document.getElementById("stepNum").textContent = d.step;
+    document.getElementById("totalStep").textContent = d.sequence.length;
+
+    const isKey = (myPlayer === d.keyPlayer);
+    const roleBadge = document.getElementById("roleBadge");
+    const keyView = document.getElementById("keyView");
+    const openerView = document.getElementById("openerView");
+
+    if (isKey) {
+      roleBadge.textContent = "🔑 Peran Kamu: SI KUNCI (Pengingat)";
+      roleBadge.className = "role-badge role-key";
+      keyView.classList.remove("hidden");
+      openerView.classList.add("hidden");
+
+      const box = document.getElementById("sequenceBox");
+      box.innerHTML = "";
+      d.sequence.forEach((padIdx, i) => {
+        const div = document.createElement("div");
+        div.className = "seq-item" + (i < d.step ? " done" : "");
+        div.style.background = PADS[padIdx].color;
+        div.textContent = PADS[padIdx].emoji;
+        box.appendChild(div);
+      });
+    } else {
+      roleBadge.textContent = "🚪 Peran Kamu: SI PEMBUKA (Penekan)";
+      roleBadge.className = "role-badge role-opener";
+      keyView.classList.add("hidden");
+      openerView.classList.remove("hidden");
+    }
+
+    const statusEl = document.getElementById("gameStatus");
+    if (d.status === "wrong") {
+      statusEl.textContent = "Oops! Salah tombol, ulangi dari awal level.";
+      statusEl.className = "status-msg msg-err";
+    } else if (d.status === "levelup") {
+      statusEl.textContent = "🎉 Hebat! Naik level & tukar peran!";
+      statusEl.className = "status-msg msg-ok";
+    } else {
+      statusEl.textContent = "";
+    }
+  }
+
+  window.pressPad = async function(idx) {
+    if (!currentData || myPlayer === currentData.keyPlayer) return;
+    const d = currentData;
+    const expected = d.sequence[d.step];
+
+    if (idx === expected) {
+      const nextStep = d.step + 1;
+      if (nextStep >= d.sequence.length) {
+        const nextLevel = d.level + 1;
+        const nextKey = d.keyPlayer === 1 ? 2 : 1;
+        await update(ref(db, "rooms/" + roomCode), {
+          status: "levelup",
+          step: nextStep
+        });
+        setTimeout(() => {
+          update(ref(db, "rooms/" + roomCode), {
+            level: nextLevel,
+            keyPlayer: nextKey,
+            sequence: genSequence(Math.min(2 + nextLevel, 7)),
+            step: 0,
+            status: "playing"
+          });
+        }, 1400);
+      } else {
+        await update(ref(db, "rooms/" + roomCode), {
+          step: nextStep,
+          status: "playing"
+        });
+      }
+    } else {
+      await update(ref(db, "rooms/" + roomCode), {
+        step: 0,
+        status: "wrong"
+      });
+    }
+  };
+</script>
+
+</body>
+</html>
